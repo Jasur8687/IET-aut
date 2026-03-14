@@ -1,0 +1,299 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import bodyParser from 'body-parser';
+import pool from './db.js';
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(bodyParser.json({ limit: '10mb' })); // Для больших фото
+app.use(bodyParser.urlencoded({ extended: true, limit: '10mb' }));
+
+// ============= APPLICATIONS API =============
+
+// Получить все заявки
+app.get('/api/applications', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM applications ORDER BY created_at DESC');
+    res.json(rows);
+  } catch (error) {
+    console.error('Error fetching applications:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Получить заявку по ID
+app.get('/api/applications/:id', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM applications WHERE id = ?', [req.params.id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Application not found' });
+    }
+    res.json(rows[0]);
+  } catch (error) {
+    console.error('Error fetching application:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Создать заявку
+app.post('/api/applications', async (req, res) => {
+  try {
+    const data = req.body;
+    const [result] = await pool.query(
+      `INSERT INTO applications SET ?`,
+      [{
+        full_name: data.fullName,
+        last_name: data.lastName,
+        first_name: data.firstName,
+        middle_name: data.middleName,
+        photo: data.photo,
+        address: data.address,
+        gender: data.gender,
+        birth_date: data.birthDate || null,
+        birth_place: data.birthPlace,
+        social_status: data.socialStatus,
+        school_name: data.schoolName,
+        school_number: data.schoolNumber,
+        graduation_year: data.graduationYear,
+        study_form: data.studyForm,
+        language: data.language,
+        faculty_id: data.facultyId,
+        faculty_name: data.facultyName,
+        specialty_id: data.specialtyId,
+        specialty: data.specialty,
+        dormitory_need: data.dormitoryNeed,
+        exam_subjects: data.examSubjects,
+        exam_certificate_status: data.examCertificateStatus,
+        exam_location: data.examLocation,
+        exam_result: data.examResult,
+        father_name: data.fatherName,
+        father_job: data.fatherJob,
+        father_phone: data.fatherPhone,
+        mother_name: data.motherName,
+        mother_job: data.motherJob,
+        mother_phone: data.motherPhone,
+        contact_phone: data.contactPhone,
+        extra_info: data.extraInfo,
+        note: data.note,
+        application_number: data.applicationNumber,
+        application_date: data.applicationDate || null,
+        status: data.status || 'новый',
+        rules_acknowledged: data.rulesAcknowledged
+      }]
+    );
+    res.json({ id: result.insertId, message: 'Application created successfully' });
+  } catch (error) {
+    console.error('Error creating application:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Обновить заявку
+app.put('/api/applications/:id', async (req, res) => {
+  try {
+    const data = req.body;
+    await pool.query(
+      `UPDATE applications SET 
+        full_name = ?, last_name = ?, first_name = ?, middle_name = ?,
+        photo = ?, address = ?, gender = ?, birth_date = ?, birth_place = ?,
+        social_status = ?, school_name = ?, school_number = ?, graduation_year = ?,
+        study_form = ?, language = ?, faculty_id = ?, faculty_name = ?,
+        specialty_id = ?, specialty = ?, dormitory_need = ?, exam_subjects = ?,
+        exam_certificate_status = ?, exam_location = ?, exam_result = ?,
+        father_name = ?, father_job = ?, father_phone = ?,
+        mother_name = ?, mother_job = ?, mother_phone = ?, contact_phone = ?,
+        extra_info = ?, note = ?, application_number = ?, application_date = ?,
+        status = ?, rules_acknowledged = ?
+      WHERE id = ?`,
+      [
+        data.fullName, data.lastName, data.firstName, data.middleName,
+        data.photo, data.address, data.gender, data.birthDate, data.birthPlace,
+        data.socialStatus, data.schoolName, data.schoolNumber, data.graduationYear,
+        data.studyForm, data.language, data.facultyId, data.facultyName,
+        data.specialtyId, data.specialty, data.dormitoryNeed, data.examSubjects,
+        data.examCertificateStatus, data.examLocation, data.examResult,
+        data.fatherName, data.fatherJob, data.fatherPhone,
+        data.motherName, data.motherJob, data.motherPhone, data.contactPhone,
+        data.extraInfo, data.note, data.applicationNumber, data.applicationDate,
+        data.status, data.rulesAcknowledged,
+        req.params.id
+      ]
+    );
+    res.json({ message: 'Application updated successfully' });
+  } catch (error) {
+    console.error('Error updating application:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Удалить заявку
+app.delete('/api/applications/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM applications WHERE id = ?', [req.params.id]);
+    res.json({ message: 'Application deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting application:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============= MILITARY RECORDS API =============
+
+// Получить все военные учёты
+app.get('/api/military-records', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM military_records ORDER BY created_at DESC');
+    res.json(rows);
+  } catch (error) {
+    console.error('Error fetching military records:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Получить военный учёт по ID
+app.get('/api/military-records/:id', async (req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM military_records WHERE id = ?', [req.params.id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Military record not found' });
+    }
+    res.json(rows[0]);
+  } catch (error) {
+    console.error('Error fetching military record:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Создать военный учёт
+app.post('/api/military-records', async (req, res) => {
+  try {
+    const data = req.body;
+    const [result] = await pool.query(
+      `INSERT INTO military_records SET ?`,
+      [{
+        last_name: data.lastName,
+        first_name: data.firstName,
+        middle_name: data.middleName,
+        photo: data.photo,
+        birth_date: data.birthDate,
+        birth_place: data.birthPlace,
+        nationality: data.nationality,
+        address: data.address,
+        phone: data.phone,
+        organization: data.organization,
+        position: data.position,
+        education_type: data.educationType,
+        institution_name: data.institutionName,
+        diploma_series: data.diplomaSeries,
+        diploma_number: data.diplomaNumber,
+        diploma_day: data.diplomaDay,
+        diploma_month: data.diplomaMonth,
+        diploma_year: data.diplomaYear,
+        specialty_code: data.specialtyCode,
+        specialty_name: data.specialtyName,
+        qualification: data.qualification,
+        marital_status: data.maritalStatus,
+        family_member_1: data.familyMember1,
+        family_member_2: data.familyMember2,
+        family_member_3: data.familyMember3,
+        family_member_4: data.familyMember4,
+        union_member: data.unionMember,
+        union_date: data.unionDate || null,
+        military_rank: data.militaryRank,
+        military_specialty: data.militarySpecialty,
+        military_fitness: data.militaryFitness,
+        military_composition: data.militaryComposition,
+        military_category: data.militaryCategory,
+        military_registration: data.militaryRegistration,
+        military_commissariat: data.militaryCommissariat
+      }]
+    );
+    res.json({ id: result.insertId, message: 'Military record created successfully' });
+  } catch (error) {
+    console.error('Error creating military record:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Обновить военный учёт
+app.put('/api/military-records/:id', async (req, res) => {
+  try {
+    const data = req.body;
+    await pool.query(
+      `UPDATE military_records SET 
+        last_name = ?, first_name = ?, middle_name = ?, photo = ?,
+        birth_date = ?, birth_place = ?, nationality = ?, address = ?, phone = ?,
+        organization = ?, position = ?, education_type = ?, institution_name = ?,
+        diploma_series = ?, diploma_number = ?, diploma_day = ?, diploma_month = ?, diploma_year = ?,
+        specialty_code = ?, specialty_name = ?, qualification = ?,
+        marital_status = ?, family_member_1 = ?, family_member_2 = ?, family_member_3 = ?, family_member_4 = ?,
+        union_member = ?, union_date = ?,
+        military_rank = ?, military_specialty = ?, military_fitness = ?,
+        military_composition = ?, military_category = ?, military_registration = ?, military_commissariat = ?
+      WHERE id = ?`,
+      [
+        data.lastName, data.firstName, data.middleName, data.photo,
+        data.birthDate, data.birthPlace, data.nationality, data.address, data.phone,
+        data.organization, data.position, data.educationType, data.institutionName,
+        data.diplomaSeries, data.diplomaNumber, data.diplomaDay, data.diplomaMonth, data.diplomaYear,
+        data.specialtyCode, data.specialtyName, data.qualification,
+        data.maritalStatus, data.familyMember1, data.familyMember2, data.familyMember3, data.familyMember4,
+        data.unionMember, data.unionDate,
+        data.militaryRank, data.militarySpecialty, data.militaryFitness,
+        data.militaryComposition, data.militaryCategory, data.militaryRegistration, data.militaryCommissariat,
+        req.params.id
+      ]
+    );
+    res.json({ message: 'Military record updated successfully' });
+  } catch (error) {
+    console.error('Error updating military record:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Удалить военный учёт
+app.delete('/api/military-records/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM military_records WHERE id = ?', [req.params.id]);
+    res.json({ message: 'Military record deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting military record:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ============= STATS API =============
+
+app.get('/api/stats', async (req, res) => {
+  try {
+    const [appCount] = await pool.query('SELECT COUNT(*) as count FROM applications');
+    const [milCount] = await pool.query('SELECT COUNT(*) as count FROM military_records');
+    
+    res.json({
+      applications: appCount[0].count,
+      militaryRecords: milCount[0].count,
+      total: appCount[0].count + milCount[0].count
+    });
+  } catch (error) {
+    console.error('Error fetching stats:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'OK', message: 'Server is running' });
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log(`🚀 Server запущен на http://localhost:${PORT}`);
+  console.log(`📊 API доступен на http://localhost:${PORT}/api`);
+  console.log(`💾 База данных: ${process.env.DB_NAME}`);
+});
